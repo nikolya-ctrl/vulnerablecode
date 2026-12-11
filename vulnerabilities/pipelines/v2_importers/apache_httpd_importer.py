@@ -290,6 +290,23 @@ class ApacheHTTPDImporterPipeline(VulnerableCodeBaseImporterPipelineV2):
             for products in get_item(vendor, "product", "product_data") or []:
                 for version_data in get_item(products, "version", "version_data") or []:
                     versions_data.append(version_data)
+        for affected in get_item(data, "containers", "cna", "affected") or []:
+            for version in affected.get("versions") or []:
+                if version.get("status") != "affected":
+                    continue
+                start = version.get("version")
+                if version.get("lessThanOrEqual"):
+                    versions_data.append({"version_affected": ">=", "version_value": start})
+                    versions_data.append(
+                        {"version_affected": "<=", "version_value": version["lessThanOrEqual"]}
+                    )
+                elif version.get("lessThan"):
+                    versions_data.append({"version_affected": ">=", "version_value": start})
+                    versions_data.append(
+                        {"version_affected": "<", "version_value": version["lessThan"]}
+                    )
+                else:
+                    versions_data.append({"version_affected": "=", "version_value": start})
 
         fixed_versions = []
         date_published = None
@@ -340,13 +357,14 @@ class ApacheHTTPDImporterPipeline(VulnerableCodeBaseImporterPipelineV2):
         for version_data in versions_data:
             version_value = version_data["version_value"]
             range_expression = version_data["version_affected"]
-            if range_expression not in {"<=", ">=", "?=", "!<", "="}:
+            if range_expression not in {"<=", ">=", "?=", "!<", "=", "<"}:
                 raise ValueError(f"unknown comparator found! {range_expression}")
             comparator_by_range_expression = {
                 ">=": ">=",
                 "!<": ">=",
                 "<=": "<=",
                 "=": "=",
+                "<": "<",
             }
             comparator = comparator_by_range_expression.get(range_expression)
             if comparator and version_value and version_value not in self.ignorable_versions:
