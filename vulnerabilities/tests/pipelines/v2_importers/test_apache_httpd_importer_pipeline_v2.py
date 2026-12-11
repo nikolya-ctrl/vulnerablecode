@@ -7,6 +7,9 @@
 # See https://aboutcode.org for more information about nexB OSS projects.
 #
 
+import json
+from pathlib import Path
+
 import pytest
 import requests
 
@@ -163,3 +166,18 @@ def test_to_version_ranges_unknown_comparator(pipeline):
     fixed_versions = []
     with pytest.raises(ValueError):
         pipeline.to_version_ranges(versions_data, fixed_versions)
+
+
+def test_to_advisory_reads_cve_5_record(pipeline):
+    test_file = (
+        Path(__file__).parent.parent.parent / "test_data" / "apache_httpd" / "CVE-2024-38476.json"
+    )
+    data = json.loads(test_file.read_text())
+    advisory = pipeline.to_advisory(data)
+
+    assert advisory.summary.startswith("Vulnerability in core of Apache HTTP Server 2.4.59")
+    assert advisory.severities[0].value == "important"
+    assert (
+        str(advisory.affected_packages[0].affected_version_range)
+        == "vers:apache/>=2.4.0|<=2.4.59|!=2.4.60"
+    )
