@@ -293,7 +293,8 @@ class ApacheHTTPDImporterPipeline(VulnerableCodeBaseImporterPipelineV2):
 
         fixed_versions = []
         date_published = None
-        for timeline_object in data.get("timeline") or []:
+        timeline = data.get("timeline") or get_item(data, "containers", "cna", "timeline") or []
+        for timeline_object in timeline:
             timeline_value = timeline_object.get("value")
             if timeline_value == "public":
                 date_published = timeline_object.get("time")
