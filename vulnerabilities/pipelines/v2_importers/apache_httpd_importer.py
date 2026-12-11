@@ -249,6 +249,11 @@ class ApacheHTTPDImporterPipeline(VulnerableCodeBaseImporterPipelineV2):
             if desc.get("lang") == "eng":
                 description = desc.get("value")
                 break
+        if not description:
+            for desc in get_item(data, "containers", "cna", "descriptions") or []:
+                if desc.get("lang") == "en":
+                    description = desc.get("value")
+                    break
 
         severities = []
         impacts = data.get("impact") or []
