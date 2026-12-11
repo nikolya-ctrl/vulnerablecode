@@ -268,6 +268,18 @@ class ApacheHTTPDImporterPipeline(VulnerableCodeBaseImporterPipelineV2):
                     )
                 )
                 break
+        if not severities:
+            for metric in get_item(data, "containers", "cna", "metrics") or []:
+                value = get_item(metric, "other", "content", "text")
+                if value:
+                    severities.append(
+                        VulnerabilitySeverity(
+                            system=APACHE_HTTPD,
+                            value=value,
+                            scoring_elements="",
+                        )
+                    )
+                    break
         reference = ReferenceV2(
             reference_id=alias,
             url=urllib.parse.urljoin(self.base_url, f"{alias}.json"),
